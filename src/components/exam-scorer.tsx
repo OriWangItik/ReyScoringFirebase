@@ -20,11 +20,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
 import type { Exam, CalculationHistoryItem, ScoreKey } from "@/lib/types";
 import { exams } from "@/lib/exams";
-import { ExplanationModal } from "./explanation-modal";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -212,19 +217,23 @@ export function ExamScorer() {
       const scoreKey = key as ScoreKey<typeof selectedExam.id>;
       const scoreValue = scores[scoreKey];
       const displayValue = isNaN(scoreValue) ? '...' : scoreValue;
+      const formula = selectedExam.formulas[scoreKey].formula;
 
       return (
         <Card key={scoreKey} className="flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              {selectedExam.formulas[scoreKey].name}
-            </CardTitle>
-            <ExplanationModal
-              scoreName={selectedExam.formulas[scoreKey].name}
-              formula={selectedExam.formulas[scoreKey].formula}
-              calculatedScore={scores[scoreKey]}
-              inputParameters={inputs}
-            />
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <CardTitle className="text-sm font-medium cursor-help">
+                    {selectedExam.formulas[scoreKey].name}
+                  </CardTitle>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{formula}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </CardHeader>
           <CardContent className="flex-grow flex items-center">
             <div className="text-4xl font-bold text-primary">{displayValue}</div>
@@ -350,7 +359,7 @@ export function ExamScorer() {
               <CardHeader>
                 <CardTitle>Calculated Scores for {selectedExam.name}</CardTitle>
                 <CardDescription>
-                  Scores are calculated dynamically. Click the sparkles icon for an AI-generated explanation.
+                  Scores are calculated dynamically. Hover over a score name to see its formula.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -433,3 +442,5 @@ export function ExamScorer() {
     </>
   );
 }
+
+    
