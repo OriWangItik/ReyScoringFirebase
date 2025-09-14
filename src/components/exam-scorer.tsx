@@ -298,10 +298,8 @@ export function ExamScorer() {
     return Object.keys(selectedExam.formulas).map((key) => {
       const scoreKey = key as ScoreKey<typeof selectedExam.id>;
       const score = scores[scoreKey];
-      const rawValue = score?.raw;
       const tScoreValue = score?.tScore;
       
-      const displayRaw = isNaN(rawValue) ? '...' : rawValue;
       const displayTScore = isNaN(tScoreValue) ? '...' : tScoreValue;
 
       const formula = selectedExam.formulas[scoreKey].formula;
@@ -324,9 +322,11 @@ export function ExamScorer() {
           </CardHeader>
           <CardContent>
              <div className="flex items-baseline gap-4">
-                <span className="text-4xl font-bold text-primary">{displayRaw}</span>
-                <span className={`text-lg font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
-                   {ageIsValid ? `${displayTScore} T` : "(age needed)"} 
+                <span className={`text-4xl font-bold ${ageIsValid ? 'text-primary' : 'text-muted-foreground'}`}>
+                   {ageIsValid ? displayTScore : "..."}
+                </span>
+                 <span className={`text-lg font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
+                   {ageIsValid ? "T" : "(age needed)"} 
                 </span>
             </div>
           </CardContent>
