@@ -19,6 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
 import type { Exam, CalculationHistoryItem, ScoreKey } from "@/lib/types";
@@ -156,7 +162,7 @@ export function ExamScorer() {
   }, [scores, inputs, selectedExam]);
 
   return (
-    <>
+    <TooltipProvider>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="space-y-8">
@@ -177,9 +183,16 @@ export function ExamScorer() {
                         </SelectTrigger>
                         <SelectContent>
                             {exams.map(exam => (
-                                <SelectItem key={exam.id} value={exam.id}>
+                              <Tooltip key={exam.id} delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                  <SelectItem value={exam.id}>
                                     {exam.name}
-                                </SelectItem>
+                                  </SelectItem>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p>{exam.description}</p>
+                                </TooltipContent>
+                              </Tooltip>
                             ))}
                         </SelectContent>
                     </Select>
@@ -291,6 +304,6 @@ export function ExamScorer() {
         </div>
       </div>
       <Toaster />
-    </>
+    </TooltipProvider>
   );
 }

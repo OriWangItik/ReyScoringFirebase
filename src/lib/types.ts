@@ -17,6 +17,7 @@ export interface Formula {
 export interface Exam {
   id: 'ravlt' | 'cvlt';
   name: string;
+  description: string;
   inputFields: InputField[];
   formulas: Record<string, Formula>;
   calculateScores: (inputs: Record<string, number>) => Record<string, number>;

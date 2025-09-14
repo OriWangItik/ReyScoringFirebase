@@ -3,6 +3,7 @@ import type { Exam, RavltScores, CvltScores } from './types';
 const ravlt: Exam = {
     id: 'ravlt',
     name: 'RAVLT',
+    description: 'Rey Auditory Verbal Learning Test assesses verbal learning and memory.',
     inputFields: [
         { key: "A1", label: "Trial A1" }, { key: "A2", label: "Trial A2" },
         { key: "A3", label: "Trial A3" }, { key: "A4", label: "Trial A4" },
@@ -38,6 +39,7 @@ const ravlt: Exam = {
 const cvlt: Exam = {
     id: 'cvlt',
     name: 'CVLT',
+    description: 'California Verbal Learning Test for detailed evaluation of verbal memory.',
     inputFields: [
         { key: "T1", label: "Trial 1" }, { key: "T2", label: "Trial 2" },
         { key: "T3", label: "Trial 3" }, { key: "T4", label: "Trial 4" },
