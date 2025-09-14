@@ -43,6 +43,8 @@ const ravlt: Exam = {
     },
     calculateScores: (inputs, age): RavltScores => {
         const i = inputs as any;
+        
+        // Calculate raw scores for composite formulas
         const rawScores = {
             totalLearning: i.A1 + i.A2 + i.A3 + i.A4 + i.A5,
             learningRate: i.A5 - i.A1,
@@ -52,10 +54,13 @@ const ravlt: Exam = {
             recognitionScore: i.recognition,
         };
 
-        return Object.entries(rawScores).reduce((acc, [key, raw]) => {
+        // Combine inputs and raw scores to calculate T-scores for everything
+        const allScores = { ...inputs, ...rawScores };
+
+        return Object.entries(allScores).reduce((acc, [key, raw]) => {
             const { mean, sd } = getNorms('ravlt', key, age);
             acc[key as keyof RavltScores] = {
-                raw,
+                raw: raw,
                 tScore: calculateTScore(raw, mean, sd),
             };
             return acc;
@@ -86,6 +91,8 @@ const cvlt: Exam = {
     calculateScores: (inputs, age): CvltScores => {
         const i = inputs as any;
         const proactiveInterference = i.T1 > 0 ? parseFloat((i.ListB / i.T1).toFixed(2)) : 0;
+        
+        // Calculate raw scores for composite formulas
         const rawScores = {
             TotalRecall_1_5: i.T1 + i.T2 + i.T3 + i.T4 + i.T5,
             LearningSlope: i.T5 - i.T1,
@@ -95,7 +102,10 @@ const cvlt: Exam = {
             RecognitionDiscriminability: i.RecogHits - i.FalsePos,
         };
         
-        return Object.entries(rawScores).reduce((acc, [key, raw]) => {
+        // Combine inputs and raw scores to calculate T-scores for everything
+        const allScores = { ...inputs, ...rawScores };
+        
+        return Object.entries(allScores).reduce((acc, [key, raw]) => {
             const { mean, sd } = getNorms('cvlt', key, age);
             acc[key as keyof CvltScores] = {
                 raw,

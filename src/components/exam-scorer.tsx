@@ -82,6 +82,10 @@ export function ExamScorer() {
             acc[key] = { raw: NaN, tScore: NaN };
             return acc;
         }, {} as Record<string, Score>);
+        // Also clear scores for input fields
+        selectedExam.inputFields.forEach(field => {
+            clearedScores[field.key] = { raw: NaN, tScore: NaN };
+        });
         setScores(clearedScores);
         return;
       }
@@ -331,6 +335,9 @@ export function ExamScorer() {
     });
   }, [scores, selectedExam, clientAge]);
 
+  const age = parseInt(clientAge, 10);
+  const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
+
   return (
     <>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -424,22 +431,31 @@ export function ExamScorer() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-                  {selectedExam.inputFields.map(({ key, label }) => (
-                    <div key={key} className="space-y-2">
-                      <Label htmlFor={key}>{label}</Label>
-                      <Input
-                        id={key}
-                        name={key}
-                        type="number"
-                        value={inputs[key] ?? 0}
-                        onChange={handleInputChange}
-                        min="0"
-                        max="100"
-                        className="text-base"
-                      />
-                    </div>
-                  ))}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
+                  {selectedExam.inputFields.map(({ key, label }) => {
+                    const tScore = scores[key]?.tScore;
+                    const displayTScore = isNaN(tScore) ? '...' : tScore;
+                    return (
+                        <div key={key} className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <Label htmlFor={key}>{label}</Label>
+                            {ageIsValid && (
+                                <span className="text-xs font-semibold text-foreground/80">{displayTScore} T</span>
+                            )}
+                          </div>
+                          <Input
+                            id={key}
+                            name={key}
+                            type="number"
+                            value={inputs[key] ?? 0}
+                            onChange={handleInputChange}
+                            min="0"
+                            max="100"
+                            className="text-base"
+                          />
+                        </div>
+                    )
+                  })}
                 </div>
               </CardContent>
             </Card>
