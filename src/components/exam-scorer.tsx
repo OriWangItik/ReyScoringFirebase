@@ -168,9 +168,9 @@ export function ExamScorer() {
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
-                    <CardTitle>Input Parameters</CardTitle>
+                    <CardTitle>{selectedExam.name}</CardTitle>
                     <CardDescription>
-                      Select an exam and enter the scores for each trial.
+                      {selectedExam.description}
                     </CardDescription>
                   </div>
                   <div className="w-full sm:w-auto">
