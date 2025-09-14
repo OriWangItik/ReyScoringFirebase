@@ -1,4 +1,25 @@
 import type { Exam, RavltScores, CvltScores } from './types';
+import { normativeData } from './normative-data';
+
+// Helper function to find the correct normative data for a given age
+const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number) => {
+    const examNorms = normativeData[examId]?.[scoreKey];
+    if (!examNorms) return { mean: 0, sd: 1 };
+
+    const ageGroup = Object.keys(examNorms).find(group => {
+        const [min, max] = group.split('-').map(Number);
+        return age >= min && age <= max;
+    });
+
+    return ageGroup ? examNorms[ageGroup] : { mean: 0, sd: 1 };
+};
+
+// Helper function to calculate T-score
+const calculateTScore = (raw: number, mean: number, sd: number): number => {
+    if (sd === 0) return 50; // Avoid division by zero
+    const tScore = ((raw - mean) / sd) * 10 + 50;
+    return parseFloat(tScore.toFixed(2));
+};
 
 const ravlt: Exam = {
     id: 'ravlt',
@@ -17,22 +38,28 @@ const ravlt: Exam = {
         learningRate: { name: "Learning Rate", formula: "A5 - A1" },
         proactiveInterference: { name: "Proactive Interference", formula: "B1 - A1" },
         retroactiveInterference: { name: "Retroactive Interference", formula: "A5 - A6" },
-        forgettingRate: { name: "Forgetting Rate (%)", formula: "((A5 - A7) / A5) * 100" },
+        forgettingRate: { name: "Forgetting Rate (%)", formula: "((A6 - A7) / A6) * 100" },
         recognitionScore: { name: "Recognition Score", formula: "Recognition Input" },
     },
-    calculateScores: (inputs): RavltScores => {
+    calculateScores: (inputs, age): RavltScores => {
         const i = inputs as any;
-        const sumA1toA5 = i.A1 + i.A2 + i.A3 + i.A4 + i.A5;
-        const forgettingRate = ((i.A5 - i.A7) / i.A5) * 100;
-
-        return {
-            totalLearning: sumA1toA5,
+        const rawScores = {
+            totalLearning: i.A1 + i.A2 + i.A3 + i.A4 + i.A5,
             learningRate: i.A5 - i.A1,
             proactiveInterference: i.B1 - i.A1,
             retroactiveInterference: i.A5 - i.A6,
-            forgettingRate: isNaN(forgettingRate) || !isFinite(forgettingRate) ? 0 : parseFloat(forgettingRate.toFixed(2)),
+            forgettingRate: i.A6 > 0 ? parseFloat((((i.A6 - i.A7) / i.A6) * 100).toFixed(2)) : 0,
             recognitionScore: i.recognition,
         };
+
+        return Object.entries(rawScores).reduce((acc, [key, raw]) => {
+            const { mean, sd } = getNorms('ravlt', key, age);
+            acc[key as keyof RavltScores] = {
+                raw,
+                tScore: calculateTScore(raw, mean, sd),
+            };
+            return acc;
+        }, {} as RavltScores);
     }
 };
 
@@ -53,22 +80,29 @@ const cvlt: Exam = {
         LearningSlope: { name: "Learning Slope", formula: "T5 - T1" },
         ProactiveInterference: { name: "Proactive Interference", formula: "(ListB / T1)" },
         RetroactiveInterference: { name: "Retroactive Interference", formula: "(T5 - SF_delay)" },
-        ShortDelayFreeRecall: { name: "Short Delay Free", formula: "SF_delay" },
         LongDelayFreeRecall: { name: "Long Delay Free", formula: "LF_delay" },
         RecognitionDiscriminability: { name: "Recog Discriminability", formula: "RecogHits - FalsePos" },
     },
-    calculateScores: (inputs): CvltScores => {
+    calculateScores: (inputs, age): CvltScores => {
         const i = inputs as any;
-        const proactiveInterference = i.T1 > 0 ? (i.ListB / i.T1) : 0;
-        return {
+        const proactiveInterference = i.T1 > 0 ? parseFloat((i.ListB / i.T1).toFixed(2)) : 0;
+        const rawScores = {
             TotalRecall_1_5: i.T1 + i.T2 + i.T3 + i.T4 + i.T5,
             LearningSlope: i.T5 - i.T1,
-            ProactiveInterference: parseFloat(proactiveInterference.toFixed(2)),
+            ProactiveInterference: proactiveInterference,
             RetroactiveInterference: i.T5 - i.SF_delay,
-            ShortDelayFreeRecall: i.SF_delay,
             LongDelayFreeRecall: i.LF_delay,
             RecognitionDiscriminability: i.RecogHits - i.FalsePos,
         };
+        
+        return Object.entries(rawScores).reduce((acc, [key, raw]) => {
+            const { mean, sd } = getNorms('cvlt', key, age);
+            acc[key as keyof CvltScores] = {
+                raw,
+                tScore: calculateTScore(raw, mean, sd),
+            };
+            return acc;
+        }, {} as CvltScores);
     }
 };
 

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react";
-import { Save, History, Trash2, FilePlus, PlusCircle } from "lucide-react";
+import { Save, History, Trash2, FilePlus, PlusCircle, BrainCircuit } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -28,16 +28,17 @@ import {
 } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
-import type { Exam, CalculationHistoryItem, ScoreKey } from "@/lib/types";
+import type { Exam, CalculationHistoryItem, Score, ScoreKey } from "@/lib/types";
 import { exams } from "@/lib/exams";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { Badge } from "./ui/badge";
 
 export function ExamScorer() {
   const { toast } = useToast();
   const [selectedExam, setSelectedExam] = useState<Exam>(exams[0]);
   const [inputs, setInputs] = useState<Record<string, number>>({});
-  const [scores, setScores] = useState<Record<string, number>>({});
+  const [scores, setScores] = useState<Record<string, Score>>({});
   const [history, setHistory] = useState<CalculationHistoryItem[]>([]);
   const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
 
@@ -75,10 +76,20 @@ export function ExamScorer() {
 
   useEffect(() => {
     if (Object.keys(inputs).length > 0) {
-      const newScores = selectedExam.calculateScores(inputs);
+      const age = parseInt(clientAge, 10);
+      if (isNaN(age)) {
+         // Clear scores if age is not valid
+         const clearedScores = Object.keys(selectedExam.formulas).reduce((acc, key) => {
+            acc[key] = { raw: NaN, tScore: NaN };
+            return acc;
+        }, {} as Record<string, Score>);
+        setScores(clearedScores);
+        return;
+      }
+      const newScores = selectedExam.calculateScores(inputs, age);
       setScores(newScores);
     }
-  }, [inputs, selectedExam]);
+  }, [inputs, selectedExam, clientAge]);
   
   const handleExamChange = (examId: string) => {
     const newExam = exams.find((exam) => exam.id === examId);
@@ -94,15 +105,17 @@ export function ExamScorer() {
     if (isNaN(numberValue)) {
         numberValue = 0;
     }
+
+    if (value.length > 1 && value.startsWith('0')) {
+        e.target.value = value.replace(/^0+/, '');
+        if (e.target.value === '') numberValue = 0;
+        else numberValue = parseInt(e.target.value, 10);
+    }
     
     const sanitizedValue = Math.max(0, Math.min(100, numberValue));
     
     setInputs((prev) => ({ ...prev, [name]: sanitizedValue }));
     
-    // This part is tricky because we want to allow typing but also sanitize.
-    // Let's ensure the input reflects the sanitized value on blur,
-    // but for now, direct model update is fine.
-    // To prevent leading zeros from re-appearing if user types them:
     if (e.target.value !== String(sanitizedValue) && e.target.value !== '') {
          e.target.value = String(sanitizedValue);
     }
@@ -114,13 +127,12 @@ export function ExamScorer() {
         const value = e.target.value;
         const sanitizedValue = value.replace(/[^a-zA-Z\s]/g, '').slice(0, 30);
         setClientName(sanitizedValue);
-        setValidationErrors(v => v.filter(i => i !== 'client-name'));
+        if (sanitizedValue) setValidationErrors(v => v.filter(i => i !== 'client-name'));
     };
     
     const handleClientAgeChange = (e: ChangeEvent<HTMLInputElement>) => {
         let value = e.target.value;
 
-        // Remove leading zeros, but allow '0'
         if (value.length > 1 && value.startsWith('0')) {
             value = value.replace(/^0+/, '');
         }
@@ -132,12 +144,11 @@ export function ExamScorer() {
         
         const numberValue = parseInt(value, 10);
         if (!isNaN(numberValue) && numberValue >= 0 && numberValue <= 150) {
-            setClientAge(value);
+            setClientAge(String(numberValue)); // Store as string to allow typing
              if (numberValue >= 3) {
                 setValidationErrors(v => v.filter(i => i !== 'client-age'));
             }
         } else if (value.length <= 3) {
-            // allows typing for values that will be validated on blur
             setClientAge(value); 
         }
     };
@@ -146,14 +157,15 @@ export function ExamScorer() {
         const numberValue = parseInt(clientAge, 10);
         if (isNaN(numberValue) || numberValue < 3 || numberValue > 150) {
             setClientAge("");
+            setValidationErrors(v => [...v, 'client-age']);
             toast({
                 title: "Invalid Age",
-                description: "Age must be between 3 and 150.",
+                description: "Age must be between 3 and 150 for norm-adjustment.",
                 variant: "destructive",
             });
         } else {
-            // Set sanitized value on blur
             setClientAge(String(numberValue));
+            setValidationErrors(v => v.filter(i => i !== 'client-age'));
         }
     };
 
@@ -184,7 +196,8 @@ export function ExamScorer() {
   const saveToHistory = () => {
     const errors = [];
     if (!clientName) errors.push('client-name');
-    if (!clientAge) errors.push('client-age');
+    const ageNum = parseInt(clientAge, 10);
+    if (isNaN(ageNum) || ageNum < 3 || ageNum > 150) errors.push('client-age');
     if (!clientGender) errors.push('client-gender');
 
     setValidationErrors(errors);
@@ -276,10 +289,18 @@ export function ExamScorer() {
 
   const scoreCards = useMemo(() => {
     if (!scores) return [];
+    const age = parseInt(clientAge, 10);
+    const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
+
     return Object.keys(selectedExam.formulas).map((key) => {
       const scoreKey = key as ScoreKey<typeof selectedExam.id>;
-      const scoreValue = scores[scoreKey];
-      const displayValue = isNaN(scoreValue) ? '...' : scoreValue;
+      const score = scores[scoreKey];
+      const rawValue = score?.raw;
+      const tScoreValue = score?.tScore;
+      
+      const displayRaw = isNaN(rawValue) ? '...' : rawValue;
+      const displayTScore = isNaN(tScoreValue) ? '...' : tScoreValue;
+
       const formula = selectedExam.formulas[scoreKey].formula;
 
       return (
@@ -293,18 +314,29 @@ export function ExamScorer() {
                   </CardTitle>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{formula}</p>
+                  <p>Formula: {formula}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </CardHeader>
-          <CardContent className="flex-grow flex items-center">
-            <div className="text-4xl font-bold text-primary">{displayValue}</div>
+          <CardContent className="flex-grow flex items-end justify-between">
+             <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-bold text-primary">{displayRaw}</span>
+                <span className="text-sm text-muted-foreground">Raw</span>
+            </div>
+             <div className="text-right">
+                <Badge variant={ageIsValid ? "default" : "secondary"} className="mb-1">
+                    T-Score
+                </Badge>
+                <p className={`text-2xl font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    {ageIsValid ? displayTScore : "-"}
+                </p>
+            </div>
           </CardContent>
         </Card>
       );
     });
-  }, [scores, selectedExam]);
+  }, [scores, selectedExam, clientAge]);
 
   return (
     <>
@@ -314,7 +346,7 @@ export function ExamScorer() {
             <Card ref={clientDetailsCardRef}>
               <CardHeader>
                 <CardTitle>Client Details</CardTitle>
-                <CardDescription>Enter the client's information below.</CardDescription>
+                <CardDescription>Enter the client's information below. Age is required for norm-based scoring.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -328,7 +360,7 @@ export function ExamScorer() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-gender">Gender</Label>
-                    <Select value={clientGender} onValueChange={(value) => {setClientGender(value); setValidationErrors(v => v.filter(i => i !== 'client-gender'))}}>
+                    <Select value={clientGender} onValueChange={(value) => {setClientGender(value); if (value) setValidationErrors(v => v.filter(i => i !== 'client-gender'))}}>
                       <SelectTrigger id="client-gender" className={cn(validationErrors.includes('client-gender') && 'border-destructive')}>
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
@@ -421,9 +453,12 @@ export function ExamScorer() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Calculated Scores for {selectedExam.name}</CardTitle>
+                 <div className="flex items-center gap-2">
+                    <BrainCircuit className="h-6 w-6 text-primary" />
+                    <CardTitle>Calculated Scores for {selectedExam.name}</CardTitle>
+                 </div>
                 <CardDescription>
-                  Scores are calculated dynamically. Hover over a score name to see its formula.
+                  Scores are calculated dynamically based on raw inputs and client age.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
@@ -463,7 +498,10 @@ export function ExamScorer() {
                       <li key={item.id}>
                         <div
                           onClick={() => loadFromHistory(item)}
-                          className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'}`}
+                          className={cn(
+                            'w-full text-left p-3 rounded-lg border transition-colors cursor-pointer',
+                            activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'
+                          )}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => e.key === 'Enter' && loadFromHistory(item)}

@@ -14,13 +14,18 @@ export interface Formula {
   formula: string;
 }
 
+export interface Score {
+  raw: number;
+  tScore: number;
+}
+
 export interface Exam {
   id: 'ravlt' | 'cvlt';
   name: string;
   description: string;
   inputFields: InputField[];
   formulas: Record<string, Formula>;
-  calculateScores: (inputs: Record<string, number>) => Record<string, number>;
+  calculateScores: (inputs: Record<string, number>, age: number) => Record<string, Score>;
 }
 
 export interface ClientDetails {
@@ -35,7 +40,7 @@ export interface CalculationHistoryItem {
   timestamp: string;
   examId: string;
   inputs: Record<string, number>;
-  scores: Record<string, number>;
+  scores: Record<string, Score>;
   clientDetails?: ClientDetails;
 }
 
@@ -46,14 +51,9 @@ export interface RavltTrialInputs {
   B1: number; A6: number; A7: number; recognition: number;
 }
 
-export interface RavltScores {
-  totalLearning: number;
-  learningRate: number;
-  proactiveInterference: number;
-  retroactiveInterference: number;
-  forgettingRate: number;
-  recognitionScore: number;
-}
+export type RavltScores = {
+  [key in keyof typeof import('./normative-data').normativeData.ravlt]: Score;
+};
 
 
 // CVLT Specific Types
@@ -63,12 +63,6 @@ export interface CvltTrialInputs {
     SF_cued: number; LF_cued: number; RecogHits: number; FalsePos: number;
 }
 
-export interface CvltScores {
-    TotalRecall_1_5: number;
-    LearningSlope: number;
-    ProactiveInterference: number;
-    RetroactiveInterference: number;
-    ShortDelayFreeRecall: number;
-    LongDelayFreeRecall: number;
-    RecognitionDiscriminability: number;
-}
+export type CvltScores = {
+  [key in keyof typeof import('./normative-data').normativeData.cvlt]: Score;
+};
