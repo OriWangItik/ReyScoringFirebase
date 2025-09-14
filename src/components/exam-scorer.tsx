@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo, type ChangeEvent } from "react";
@@ -189,7 +190,7 @@ export function ExamScorer() {
                                     {exam.name}
                                   </SelectItem>
                                 </TooltipTrigger>
-                                <TooltipContent>
+                                <TooltipContent side="right" align="start" sideOffset={8}>
                                   <p>{exam.description}</p>
                                 </TooltipContent>
                               </Tooltip>
@@ -307,3 +308,5 @@ export function ExamScorer() {
     </TooltipProvider>
   );
 }
+
+  
