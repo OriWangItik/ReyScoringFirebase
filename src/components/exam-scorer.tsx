@@ -222,7 +222,7 @@ export function ExamScorer() {
       return (
         <Card key={scoreKey} className="flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <TooltipProvider>
+            <TooltipProvider delayDuration={0}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <CardTitle className="text-sm font-medium cursor-help">
@@ -442,5 +442,3 @@ export function ExamScorer() {
     </>
   );
 }
-
-    
