@@ -32,7 +32,6 @@ import type { Exam, CalculationHistoryItem, Score, ScoreKey } from "@/lib/types"
 import { exams } from "@/lib/exams";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { Badge } from "./ui/badge";
 
 export function ExamScorer() {
   const { toast } = useToast();
@@ -320,16 +319,10 @@ export function ExamScorer() {
             </TooltipProvider>
           </CardHeader>
           <CardContent className="flex-grow flex items-end justify-between">
-             <div className="flex items-baseline gap-2">
+             <div>
                 <span className="text-4xl font-bold text-primary">{displayRaw}</span>
-                <span className="text-sm text-muted-foreground">Raw</span>
-            </div>
-             <div className="text-right">
-                <Badge variant={ageIsValid ? "default" : "secondary"} className="mb-1">
-                    T-Score
-                </Badge>
-                <p className={`text-2xl font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {ageIsValid ? displayTScore : "-"}
+                <p className={`text-sm font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
+                   {ageIsValid ? `${displayTScore} T-score` : "T-score requires age"} 
                 </p>
             </div>
           </CardContent>
