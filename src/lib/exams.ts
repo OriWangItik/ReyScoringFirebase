@@ -9,7 +9,7 @@ const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number, gende
 
     const ageGroup = Object.keys(examNorms).find(group => {
         const [min, max] = group.split('-').map(Number);
-        return age >= min && age <= max;
+        return age >= min && age < max;
     });
 
     if (!ageGroup) return defaultNorm;
@@ -28,8 +28,8 @@ const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number, gende
 
 // Helper function to calculate T-score
 const calculateTScore = (raw: number, mean: number, sd: number): number => {
-    if (sd === 0) return 50; // Avoid division by zero
-    const tScore = ((raw - mean) / sd) * 10 + 50;
+    if (sd === 0) return 0; // Avoid division by zero
+    const tScore = ((raw - mean) / sd);
     return parseFloat(tScore.toFixed(2));
 };
 
@@ -38,12 +38,16 @@ const ravlt: Exam = {
     name: 'RAVLT',
     description: 'Rey Auditory Verbal Learning Test assesses verbal learning and memory.',
     inputFields: [
-        { key: "A1", label: "Trial A1" }, { key: "A2", label: "Trial A2" },
-        { key: "A3", label: "Trial A3" }, { key: "A4", label: "Trial A4" },
-        { key: "A5", label: "Trial A5" }, { key: "B1", label: "Trial B1" },
+        { key: "A1", label: "Trial A1" }, 
+        { key: "A2", label: "Trial A2" },
+        { key: "A3", label: "Trial A3" }, 
+        { key: "A4", label: "Trial A4" },
+        { key: "A5", label: "Trial A5" }, 
+        { key: "B1", label: "Trial B1" },
         { key: "A6", label: "Short-Delay Recall" },
         { key: "A7", label: "Long-Delay Recall" },
         { key: "recognition", label: "Recognition Score" },
+        { key: "serial_memory", label: "Serial Memory (Absolute Deviation)"},
     ],
     formulas: {
         totalLearning: { name: "Total Learning", formula: "A1 + A2 + A3 + A4 + A5" },
@@ -120,7 +124,7 @@ const cvlt: Exam = {
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
             const { mean, sd } = getNorms('cvlt', key, age, gender);
             acc[key as keyof CvltScores] = {
-                raw,
+                raw: raw,
                 tScore: calculateTScore(raw, mean, sd),
             };
             return acc;
