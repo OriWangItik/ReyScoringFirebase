@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, type ChangeEvent } from "react";
-import { Save, History, Trash2, FilePlus } from "lucide-react";
+import { Save, History, Trash2, FilePlus, PlusCircle } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Exam, CalculationHistoryItem, ScoreKey } from "@/lib/types";
 import { exams } from "@/lib/exams";
 import { ExplanationModal } from "./explanation-modal";
+import { Textarea } from "@/components/ui/textarea";
 
 export function ExamScorer() {
   const { toast } = useToast();
@@ -33,6 +34,12 @@ export function ExamScorer() {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [history, setHistory] = useState<CalculationHistoryItem[]>([]);
   const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
+
+  // New state for client details
+  const [clientName, setClientName] = useState("");
+  const [clientAge, setClientAge] = useState("");
+  const [clientGender, setClientGender] = useState("");
+  const [notes, setNotes] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -78,6 +85,29 @@ export function ExamScorer() {
     setActiveHistoryId(null);
   };
 
+  const handleAddNote = () => {
+    if (notes.length < 5) {
+      setNotes([...notes, ""]);
+    } else {
+      toast({
+        title: "Note Limit Reached",
+        description: "You can add a maximum of 5 notes.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleNoteChange = (index: number, value: string) => {
+    const newNotes = [...notes];
+    newNotes[index] = value;
+    setNotes(newNotes);
+  };
+
+  const handleRemoveNote = (index: number) => {
+    const newNotes = notes.filter((_, i) => i !== index);
+    setNotes(newNotes);
+  };
+  
   const saveToHistory = () => {
     const newHistoryItem: CalculationHistoryItem = {
       id: new Date().toISOString(),
@@ -85,6 +115,12 @@ export function ExamScorer() {
       inputs,
       scores,
       examId: selectedExam.id,
+      clientDetails: {
+        name: clientName,
+        age: clientAge,
+        gender: clientGender,
+        notes: notes,
+      },
     };
     const updatedHistory = [newHistoryItem, ...history];
     setHistory(updatedHistory);
@@ -97,6 +133,12 @@ export function ExamScorer() {
 
   const loadFromHistory = (item: CalculationHistoryItem) => {
     setInputs(item.inputs);
+    if (item.clientDetails) {
+      setClientName(item.clientDetails.name);
+      setClientAge(item.clientDetails.age);
+      setClientGender(item.clientDetails.gender);
+      setNotes(item.clientDetails.notes || []);
+    }
     setActiveHistoryId(item.id);
     toast({
       title: "Loaded from History",
@@ -124,6 +166,10 @@ export function ExamScorer() {
       {}
     );
     setInputs(initialInputs);
+    setClientName("");
+    setClientAge("");
+    setClientGender("");
+    setNotes([]);
     setActiveHistoryId(null);
     toast({
       title: "Inputs Cleared",
@@ -164,6 +210,67 @@ export function ExamScorer() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="space-y-8">
+            <Card>
+              <CardHeader>
+                <CardTitle>Client Details</CardTitle>
+                <CardDescription>Enter the client's information below.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="client-name">Name</Label>
+                    <Input id="client-name" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g., Jane Doe" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="client-age">Age</Label>
+                    <Input id="client-age" type="number" value={clientAge} onChange={(e) => setClientAge(e.target.value)} placeholder="e.g., 42" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="client-gender">Gender</Label>
+                    <Select value={clientGender} onValueChange={setClientGender}>
+                      <SelectTrigger id="client-gender">
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Notes</Label>
+                  <div className="space-y-2">
+                    {notes.map((note, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <Textarea
+                          value={note}
+                          onChange={(e) => handleNoteChange(index, e.target.value)}
+                          placeholder={`Note ${index + 1}...`}
+                          className="flex-grow"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveNote(index)}
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label="Remove note"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  {notes.length < 5 && (
+                     <Button variant="outline" size="sm" onClick={handleAddNote}>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Add Note
+                     </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -277,7 +384,8 @@ export function ExamScorer() {
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1 truncate">
+                         <p className="text-xs text-muted-foreground mt-1 truncate">
+                          {item.clientDetails?.name ? `${item.clientDetails.name} | ` : ''}
                           {Object.entries(item.scores).slice(0, 2).map(([key, value]) => `${selectedExam.formulas[key]?.name || key}: ${value}`).join(' | ')}
                         </p>
                       </button>

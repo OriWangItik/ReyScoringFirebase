@@ -23,12 +23,20 @@ export interface Exam {
   calculateScores: (inputs: Record<string, number>) => Record<string, number>;
 }
 
+export interface ClientDetails {
+  name: string;
+  age: string;
+  gender: string;
+  notes: string[];
+}
+
 export interface CalculationHistoryItem {
   id: string;
   timestamp: string;
   examId: string;
   inputs: Record<string, number>;
   scores: Record<string, number>;
+  clientDetails?: ClientDetails;
 }
 
 
