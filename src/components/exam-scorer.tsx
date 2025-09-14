@@ -141,6 +141,9 @@ export function ExamScorer() {
     if (!scores) return [];
     return Object.keys(selectedExam.formulas).map((key) => {
       const scoreKey = key as ScoreKey<typeof selectedExam.id>;
+      const scoreValue = scores[scoreKey];
+      const displayValue = isNaN(scoreValue) ? '...' : scoreValue;
+
       return (
         <Card key={scoreKey} className="flex flex-col">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -155,7 +158,7 @@ export function ExamScorer() {
             />
           </CardHeader>
           <CardContent className="flex-grow flex items-center">
-            <div className="text-4xl font-bold text-primary">{scores[scoreKey] ?? '...'}</div>
+            <div className="text-4xl font-bold text-primary">{displayValue}</div>
           </CardContent>
         </Card>
       );
@@ -308,5 +311,3 @@ export function ExamScorer() {
     </TooltipProvider>
   );
 }
-
-  
