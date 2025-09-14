@@ -26,6 +26,7 @@ import type { Exam, CalculationHistoryItem, ScoreKey } from "@/lib/types";
 import { exams } from "@/lib/exams";
 import { ExplanationModal } from "./explanation-modal";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 export function ExamScorer() {
   const { toast } = useToast();
@@ -40,6 +41,7 @@ export function ExamScorer() {
   const [clientAge, setClientAge] = useState("");
   const [clientGender, setClientGender] = useState("");
   const [notes, setNotes] = useState<string[]>([]);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   useEffect(() => {
     try {
@@ -109,10 +111,17 @@ export function ExamScorer() {
   };
   
   const saveToHistory = () => {
-    if (!clientName || !clientAge || !clientGender) {
+    const errors = [];
+    if (!clientName) errors.push('client-name');
+    if (!clientAge) errors.push('client-age');
+    if (!clientGender) errors.push('client-gender');
+
+    setValidationErrors(errors);
+
+    if (errors.length > 0) {
       toast({
         title: "Missing Information",
-        description: "Please fill out the client's name, age, and gender before saving.",
+        description: "Please fill out the highlighted fields before saving.",
         variant: "destructive",
       });
       return;
@@ -180,6 +189,7 @@ export function ExamScorer() {
     setClientGender("");
     setNotes([]);
     setActiveHistoryId(null);
+    setValidationErrors([]);
     toast({
       title: "Inputs Cleared",
       description: "All input fields have been reset.",
@@ -228,16 +238,16 @@ export function ExamScorer() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="client-name">Name</Label>
-                    <Input id="client-name" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g., Jane Doe" />
+                    <Input id="client-name" value={clientName} onChange={(e) => {setClientName(e.target.value); setValidationErrors(v => v.filter(i => i !== 'client-name'))}} placeholder="e.g., Jane Doe" className={cn(validationErrors.includes('client-name') && 'border-destructive')} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-age">Age</Label>
-                    <Input id="client-age" type="number" value={clientAge} onChange={(e) => setClientAge(e.target.value)} placeholder="e.g., 42" />
+                    <Input id="client-age" type="number" value={clientAge} onChange={(e) => {setClientAge(e.target.value); setValidationErrors(v => v.filter(i => i !== 'client-age'))}} placeholder="e.g., 42" className={cn(validationErrors.includes('client-age') && 'border-destructive')}/>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-gender">Gender</Label>
-                    <Select value={clientGender} onValueChange={setClientGender}>
-                      <SelectTrigger id="client-gender">
+                    <Select value={clientGender} onValueChange={(value) => {setClientGender(value); setValidationErrors(v => v.filter(i => i !== 'client-gender'))}}>
+                      <SelectTrigger id="client-gender" className={cn(validationErrors.includes('client-gender') && 'border-destructive')}>
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent>
@@ -413,3 +423,5 @@ export function ExamScorer() {
     </>
   );
 }
+
+    
