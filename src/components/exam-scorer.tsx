@@ -41,7 +41,6 @@ export function ExamScorer() {
   const [history, setHistory] = useState<CalculationHistoryItem[]>([]);
   const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
 
-  // New state for client details
   const [clientName, setClientName] = useState("");
   const [clientAge, setClientAge] = useState("");
   const [clientGender, setClientGender] = useState("");
@@ -90,10 +89,52 @@ export function ExamScorer() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    const numberValue = Math.max(0, Number(value));
+    let numberValue = parseInt(value, 10);
+    if (isNaN(numberValue)) {
+        numberValue = 0;
+    }
+    
+    numberValue = Math.max(0, Math.min(100, numberValue));
+
     setInputs((prev) => ({ ...prev, [name]: numberValue }));
     setActiveHistoryId(null);
   };
+
+    const handleClientNameChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        const sanitizedValue = value.replace(/[^a-zA-Z\s]/g, '').slice(0, 30);
+        setClientName(sanitizedValue);
+        setValidationErrors(v => v.filter(i => i !== 'client-name'));
+    };
+    
+    const handleClientAgeChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        if (value === "") {
+            setClientAge("");
+            return;
+        }
+        
+        const numberValue = parseInt(value, 10);
+        if (!isNaN(numberValue) && numberValue >= 3 && numberValue <= 150) {
+            setClientAge(String(numberValue));
+            setValidationErrors(v => v.filter(i => i !== 'client-age'));
+        } else if (value.length <= 3) {
+            setClientAge(value); // Allow typing
+        }
+    };
+    
+    const handleAgeBlur = () => {
+        const numberValue = parseInt(clientAge, 10);
+        if (isNaN(numberValue) || numberValue < 3 || numberValue > 150) {
+            setClientAge("");
+            toast({
+                title: "Invalid Age",
+                description: "Age must be between 3 and 150.",
+                variant: "destructive",
+            });
+        }
+    };
+
 
   const handleAddNote = () => {
     if (notes.length < 5) {
@@ -241,7 +282,7 @@ export function ExamScorer() {
         </Card>
       );
     });
-  }, [scores, inputs, selectedExam]);
+  }, [scores, selectedExam]);
 
   return (
     <>
@@ -257,11 +298,11 @@ export function ExamScorer() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="client-name">Name</Label>
-                    <Input id="client-name" value={clientName} onChange={(e) => {setClientName(e.target.value); setValidationErrors(v => v.filter(i => i !== 'client-name'))}} placeholder="e.g., Jane Doe" className={cn(validationErrors.includes('client-name') && 'border-destructive')} />
+                    <Input id="client-name" value={clientName} onChange={handleClientNameChange} maxLength={30} placeholder="e.g., Jane Doe" className={cn(validationErrors.includes('client-name') && 'border-destructive')} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-age">Age</Label>
-                    <Input id="client-age" type="number" value={clientAge} onChange={(e) => {setClientAge(e.target.value); setValidationErrors(v => v.filter(i => i !== 'client-age'))}} placeholder="e.g., 42" className={cn(validationErrors.includes('client-age') && 'border-destructive')}/>
+                    <Input id="client-age" type="number" value={clientAge} onChange={handleClientAgeChange} onBlur={handleAgeBlur} placeholder="e.g., 42" className={cn(validationErrors.includes('client-age') && 'border-destructive')}/>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-gender">Gender</Label>
@@ -347,6 +388,7 @@ export function ExamScorer() {
                         value={inputs[key] ?? 0}
                         onChange={handleInputChange}
                         min="0"
+                        max="100"
                         className="text-base"
                       />
                     </div>
