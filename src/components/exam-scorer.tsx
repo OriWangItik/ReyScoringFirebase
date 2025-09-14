@@ -366,23 +366,25 @@ export function ExamScorer() {
                           tabIndex={0}
                           onKeyDown={(e) => e.key === 'Enter' && loadFromHistory(item)}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-sm">
-                              {item.timestamp}
-                            </span>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 truncate">
+                              <p className="font-semibold text-sm truncate">
+                                {item.clientDetails?.name ? `${item.clientDetails.name} | ${examName}` : examName}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {item.timestamp}
+                              </p>
+                            </div>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
                               onClick={(e) => deleteFromHistory(item.id, e)}
                               aria-label="Delete history item"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-1 truncate">
-                            {item.clientDetails?.name ? `${item.clientDetails.name} | ${examName}` : examName}
-                          </p>
                         </div>
                       </li>
                     )
