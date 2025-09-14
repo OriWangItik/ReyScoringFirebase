@@ -366,9 +366,12 @@ export function ExamScorer() {
                 <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
                   {history.map((item) => (
                     <li key={item.id}>
-                      <button
+                      <div
                         onClick={() => loadFromHistory(item)}
-                        className={`w-full text-left p-3 rounded-lg border transition-colors ${activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'}`}
+                        className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'}`}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === 'Enter' && loadFromHistory(item)}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-sm">
@@ -388,7 +391,7 @@ export function ExamScorer() {
                           {item.clientDetails?.name ? `${item.clientDetails.name} | ` : ''}
                           {Object.entries(item.scores).slice(0, 2).map(([key, value]) => `${selectedExam.formulas[key]?.name || key}: ${value}`).join(' | ')}
                         </p>
-                      </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
