@@ -19,13 +19,32 @@ export interface Score {
   tScore: number;
 }
 
+export interface Norm {
+  mean: number;
+  sd: number;
+}
+
+export interface GenderNorms {
+  male: Norm;
+  female: Norm;
+  all: Norm; // Fallback for 'other' or unspecified
+}
+
+export interface AgeGroupNorms {
+  [ageRange: string]: GenderNorms;
+}
+
+export interface ExamNorms {
+  [scoreKey: string]: AgeGroupNorms;
+}
+
 export interface Exam {
   id: 'ravlt' | 'cvlt';
   name: string;
   description: string;
   inputFields: InputField[];
   formulas: Record<string, Formula>;
-  calculateScores: (inputs: Record<string, number>, age: number) => Record<string, Score>;
+  calculateScores: (inputs: Record<string, number>, age: number, gender: string) => Record<string, Score>;
 }
 
 export interface ClientDetails {

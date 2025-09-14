@@ -76,8 +76,8 @@ export function ExamScorer() {
   useEffect(() => {
     if (Object.keys(inputs).length > 0) {
       const age = parseInt(clientAge, 10);
-      if (isNaN(age)) {
-         // Clear scores if age is not valid
+      if (isNaN(age) || !clientGender) {
+         // Clear scores if age or gender is not valid
          const clearedScores = Object.keys(selectedExam.formulas).reduce((acc, key) => {
             acc[key] = { raw: NaN, tScore: NaN };
             return acc;
@@ -89,10 +89,10 @@ export function ExamScorer() {
         setScores(clearedScores);
         return;
       }
-      const newScores = selectedExam.calculateScores(inputs, age);
+      const newScores = selectedExam.calculateScores(inputs, age, clientGender);
       setScores(newScores);
     }
-  }, [inputs, selectedExam, clientAge]);
+  }, [inputs, selectedExam, clientAge, clientGender]);
   
   const handleExamChange = (examId: string) => {
     const newExam = exams.find((exam) => exam.id === examId);
@@ -294,6 +294,9 @@ export function ExamScorer() {
     if (!scores) return [];
     const age = parseInt(clientAge, 10);
     const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
+    const genderIsValid = !!clientGender;
+    const scoringIsValid = ageIsValid && genderIsValid;
+
 
     return Object.keys(selectedExam.formulas).map((key) => {
       const scoreKey = key as ScoreKey<typeof selectedExam.id>;
@@ -303,6 +306,10 @@ export function ExamScorer() {
       const displayTScore = isNaN(tScoreValue) ? '...' : tScoreValue;
 
       const formula = selectedExam.formulas[scoreKey].formula;
+      
+      let needed = [];
+      if (!ageIsValid) needed.push("age");
+      if (!genderIsValid) needed.push("gender");
 
       return (
         <Card key={scoreKey}>
@@ -322,21 +329,23 @@ export function ExamScorer() {
           </CardHeader>
           <CardContent>
              <div className="flex items-baseline gap-4">
-                <span className={`text-4xl font-bold ${ageIsValid ? 'text-primary' : 'text-muted-foreground'}`}>
-                   {ageIsValid ? displayTScore : "..."}
+                <span className={`text-4xl font-bold ${scoringIsValid ? 'text-primary' : 'text-muted-foreground'}`}>
+                   {scoringIsValid ? displayTScore : "..."}
                 </span>
-                 <span className={`text-lg font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
-                   {ageIsValid ? "T" : "(age needed)"} 
+                 <span className={`text-lg font-semibold ${scoringIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
+                   {scoringIsValid ? "T" : `(${needed.join(' & ')} needed)`} 
                 </span>
             </div>
           </CardContent>
         </Card>
       );
     });
-  }, [scores, selectedExam, clientAge]);
+  }, [scores, selectedExam, clientAge, clientGender]);
 
   const age = parseInt(clientAge, 10);
   const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
+  const genderIsValid = !!clientGender;
+  const scoringIsValid = ageIsValid && genderIsValid;
 
   return (
     <>
@@ -346,7 +355,7 @@ export function ExamScorer() {
             <Card ref={clientDetailsCardRef}>
               <CardHeader>
                 <CardTitle>Client Details</CardTitle>
-                <CardDescription>Enter the client's information below. Age is required for norm-based scoring.</CardDescription>
+                <CardDescription>Enter the client's information below. Age and Gender are required for norm-based scoring.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -439,7 +448,7 @@ export function ExamScorer() {
                         <div key={key} className="space-y-2">
                           <div className="flex justify-between items-center">
                             <Label htmlFor={key}>{label}</Label>
-                            {ageIsValid && (
+                            {scoringIsValid && (
                                 <span className="text-xs font-semibold text-foreground/80">{displayTScore} T</span>
                             )}
                           </div>
@@ -467,7 +476,7 @@ export function ExamScorer() {
                     <CardTitle>Calculated Scores for {selectedExam.name}</CardTitle>
                  </div>
                 <CardDescription>
-                  Scores are calculated dynamically based on raw inputs and client age.
+                  Scores are calculated dynamically based on raw inputs, client age, and gender.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">

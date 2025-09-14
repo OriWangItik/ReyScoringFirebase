@@ -1,17 +1,29 @@
-import type { Exam, RavltScores, CvltScores } from './types';
+import type { Exam, RavltScores, CvltScores, Norm } from './types';
 import { normativeData } from './normative-data';
 
-// Helper function to find the correct normative data for a given age
-const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number) => {
+// Helper function to find the correct normative data for a given age and gender
+const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number, gender: string): Norm => {
+    const defaultNorm = { mean: 0, sd: 1 };
     const examNorms = normativeData[examId]?.[scoreKey];
-    if (!examNorms) return { mean: 0, sd: 1 };
+    if (!examNorms) return defaultNorm;
 
     const ageGroup = Object.keys(examNorms).find(group => {
         const [min, max] = group.split('-').map(Number);
         return age >= min && age <= max;
     });
 
-    return ageGroup ? examNorms[ageGroup] : { mean: 0, sd: 1 };
+    if (!ageGroup) return defaultNorm;
+
+    const genderNorms = examNorms[ageGroup];
+    
+    if (gender === 'female') {
+        return genderNorms.female;
+    }
+    if (gender === 'male') {
+        return genderNorms.male;
+    }
+    // Fallback for 'other' or unspecified gender
+    return genderNorms.all;
 };
 
 // Helper function to calculate T-score
@@ -41,7 +53,7 @@ const ravlt: Exam = {
         forgettingRate: { name: "Forgetting Rate (%)", formula: "((A6 - A7) / A6) * 100" },
         recognitionScore: { name: "Recognition Score", formula: "Recognition Input" },
     },
-    calculateScores: (inputs, age): RavltScores => {
+    calculateScores: (inputs, age, gender): RavltScores => {
         const i = inputs as any;
         
         // Calculate raw scores for composite formulas
@@ -58,7 +70,7 @@ const ravlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
 
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const { mean, sd } = getNorms('ravlt', key, age);
+            const { mean, sd } = getNorms('ravlt', key, age, gender);
             acc[key as keyof RavltScores] = {
                 raw: raw,
                 tScore: calculateTScore(raw, mean, sd),
@@ -88,7 +100,7 @@ const cvlt: Exam = {
         LongDelayFreeRecall: { name: "Long Delay Free", formula: "LF_delay" },
         RecognitionDiscriminability: { name: "Recog Discriminability", formula: "RecogHits - FalsePos" },
     },
-    calculateScores: (inputs, age): CvltScores => {
+    calculateScores: (inputs, age, gender): CvltScores => {
         const i = inputs as any;
         const proactiveInterference = i.T1 > 0 ? parseFloat((i.ListB / i.T1).toFixed(2)) : 0;
         
@@ -106,7 +118,7 @@ const cvlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
         
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const { mean, sd } = getNorms('cvlt', key, age);
+            const { mean, sd } = getNorms('cvlt', key, age, gender);
             acc[key as keyof CvltScores] = {
                 raw,
                 tScore: calculateTScore(raw, mean, sd),
