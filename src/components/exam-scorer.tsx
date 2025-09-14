@@ -75,7 +75,7 @@ export function ExamScorer() {
 
   useEffect(() => {
     if (Object.keys(inputs).length > 0) {
-      const age = parseInt(clientAge, 10);
+      const age = parseFloat(clientAge);
       if (isNaN(age) || !clientGender) {
          // Clear scores if age or gender is not valid
          const clearedScores = Object.keys(selectedExam.formulas).reduce((acc, key) => {
@@ -134,30 +134,41 @@ export function ExamScorer() {
     };
     
     const handleClientAgeChange = (e: ChangeEvent<HTMLInputElement>) => {
-        let value = e.target.value;
+      let value = e.target.value;
+  
+      // Allow only numbers and one decimal point
+      value = value.replace(/[^0-9.]/g, '');
+  
+      // Ensure only one decimal point
+      const parts = value.split('.');
+      if (parts.length > 2) {
+        value = parts[0] + '.' + parts.slice(1).join('');
+      }
+      
+      // Limit to one decimal place
+      if (parts[1] && parts[1].length > 1) {
+        value = parts[0] + '.' + parts[1].substring(0, 1);
+      }
 
-        if (value.length > 1 && value.startsWith('0')) {
-            value = value.replace(/^0+/, '');
-        }
+      // Prevent leading zeros unless it's a decimal like "0.5"
+      if (value.length > 1 && value.startsWith('0') && !value.startsWith('0.')) {
+          value = value.replace(/^0+/, '');
+      }
+      
+      if (value === ".") {
+        value = "0.";
+      }
 
-        if (value === "") {
-            setClientAge("");
-            return;
-        }
-        
-        const numberValue = parseInt(value, 10);
-        if (!isNaN(numberValue) && numberValue >= 0 && numberValue <= 150) {
-            setClientAge(String(numberValue)); // Store as string to allow typing
-             if (numberValue >= 3) {
-                setValidationErrors(v => v.filter(i => i !== 'client-age'));
-            }
-        } else if (value.length <= 3) {
-            setClientAge(value); 
-        }
-    };
+      setClientAge(value);
+      
+      const numberValue = parseFloat(value);
+      if (!isNaN(numberValue) && numberValue >= 3 && numberValue <= 150) {
+        setValidationErrors(v => v.filter(i => i !== 'client-age'));
+      }
+  };
     
     const handleAgeBlur = () => {
-        const numberValue = parseInt(clientAge, 10);
+        const numberValue = parseFloat(clientAge);
         if (isNaN(numberValue) || numberValue < 3 || numberValue > 150) {
             setClientAge("");
             setValidationErrors(v => [...v, 'client-age']);
@@ -199,7 +210,7 @@ export function ExamScorer() {
   const saveToHistory = () => {
     const errors = [];
     if (!clientName) errors.push('client-name');
-    const ageNum = parseInt(clientAge, 10);
+    const ageNum = parseFloat(clientAge);
     if (isNaN(ageNum) || ageNum < 3 || ageNum > 150) errors.push('client-age');
     if (!clientGender) errors.push('client-gender');
 
@@ -292,7 +303,7 @@ export function ExamScorer() {
 
   const scoreCards = useMemo(() => {
     if (!scores) return [];
-    const age = parseInt(clientAge, 10);
+    const age = parseFloat(clientAge);
     const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
     const genderIsValid = !!clientGender;
     const scoringIsValid = ageIsValid && genderIsValid;
@@ -342,7 +353,7 @@ export function ExamScorer() {
     });
   }, [scores, selectedExam, clientAge, clientGender]);
 
-  const age = parseInt(clientAge, 10);
+  const age = parseFloat(clientAge);
   const ageIsValid = !isNaN(age) && age >= 3 && age <= 150;
   const genderIsValid = !!clientGender;
   const scoringIsValid = ageIsValid && genderIsValid;
@@ -365,7 +376,7 @@ export function ExamScorer() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-age">Age</Label>
-                    <Input id="client-age" type="number" value={clientAge} onChange={handleClientAgeChange} onBlur={handleAgeBlur} placeholder="e.g., 42" className={cn(validationErrors.includes('client-age') && 'border-destructive')}/>
+                    <Input id="client-age" type="text" value={clientAge} onChange={handleClientAgeChange} onBlur={handleAgeBlur} placeholder="e.g., 42.5" className={cn(validationErrors.includes('client-age') && 'border-destructive')}/>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-gender">Gender</Label>
