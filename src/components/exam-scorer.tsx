@@ -90,13 +90,23 @@ export function ExamScorer() {
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     let numberValue = parseInt(value, 10);
+    
     if (isNaN(numberValue)) {
         numberValue = 0;
     }
     
-    numberValue = Math.max(0, Math.min(100, numberValue));
+    const sanitizedValue = Math.max(0, Math.min(100, numberValue));
+    
+    setInputs((prev) => ({ ...prev, [name]: sanitizedValue }));
+    
+    // This part is tricky because we want to allow typing but also sanitize.
+    // Let's ensure the input reflects the sanitized value on blur,
+    // but for now, direct model update is fine.
+    // To prevent leading zeros from re-appearing if user types them:
+    if (e.target.value !== String(sanitizedValue) && e.target.value !== '') {
+         e.target.value = String(sanitizedValue);
+    }
 
-    setInputs((prev) => ({ ...prev, [name]: numberValue }));
     setActiveHistoryId(null);
   };
 
@@ -108,18 +118,27 @@ export function ExamScorer() {
     };
     
     const handleClientAgeChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
+        let value = e.target.value;
+
+        // Remove leading zeros, but allow '0'
+        if (value.length > 1 && value.startsWith('0')) {
+            value = value.replace(/^0+/, '');
+        }
+
         if (value === "") {
             setClientAge("");
             return;
         }
         
         const numberValue = parseInt(value, 10);
-        if (!isNaN(numberValue) && numberValue >= 3 && numberValue <= 150) {
-            setClientAge(String(numberValue));
-            setValidationErrors(v => v.filter(i => i !== 'client-age'));
+        if (!isNaN(numberValue) && numberValue >= 0 && numberValue <= 150) {
+            setClientAge(value);
+             if (numberValue >= 3) {
+                setValidationErrors(v => v.filter(i => i !== 'client-age'));
+            }
         } else if (value.length <= 3) {
-            setClientAge(value); // Allow typing
+            // allows typing for values that will be validated on blur
+            setClientAge(value); 
         }
     };
     
@@ -132,6 +151,9 @@ export function ExamScorer() {
                 description: "Age must be between 3 and 150.",
                 variant: "destructive",
             });
+        } else {
+            // Set sanitized value on blur
+            setClientAge(String(numberValue));
         }
     };
 
