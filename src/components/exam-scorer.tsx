@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, type ChangeEvent } from "react";
+import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react";
 import { Save, History, Trash2, FilePlus, PlusCircle } from "lucide-react";
 import {
   Card,
@@ -42,6 +42,9 @@ export function ExamScorer() {
   const [clientGender, setClientGender] = useState("");
   const [notes, setNotes] = useState<string[]>([]);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+
+  const clientDetailsCardRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     try {
@@ -124,6 +127,13 @@ export function ExamScorer() {
         description: "Please fill out the highlighted fields before saving.",
         variant: "destructive",
       });
+      
+      const firstErrorId = errors[0];
+      const elementToFocus = document.getElementById(firstErrorId);
+      if (elementToFocus) {
+        clientDetailsCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => elementToFocus.focus(), 500);
+      }
       return;
     }
 
@@ -229,7 +239,7 @@ export function ExamScorer() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="space-y-8">
-            <Card>
+            <Card ref={clientDetailsCardRef}>
               <CardHeader>
                 <CardTitle>Client Details</CardTitle>
                 <CardDescription>Enter the client's information below.</CardDescription>
@@ -423,5 +433,3 @@ export function ExamScorer() {
     </>
   );
 }
-
-    
