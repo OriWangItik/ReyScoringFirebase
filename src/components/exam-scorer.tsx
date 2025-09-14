@@ -109,6 +109,15 @@ export function ExamScorer() {
   };
   
   const saveToHistory = () => {
+    if (!clientName || !clientAge || !clientGender) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill out the client's name, age, and gender before saving.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const newHistoryItem: CalculationHistoryItem = {
       id: new Date().toISOString(),
       timestamp: new Date().toLocaleString(),
