@@ -348,16 +348,6 @@ export function ExamScorer() {
                   <History className="h-5 w-5" />
                   <CardTitle>Calculation History</CardTitle>
                 </div>
-                {history.length > 0 && (
-                  <Button variant="ghost" size="sm" onClick={() => {
-                    if (confirm("Are you sure you want to delete all history? This action cannot be undone.")) {
-                      setHistory([]);
-                      localStorage.removeItem(`${selectedExam.id}_history`);
-                    }
-                  }}>
-                    Clear All
-                  </Button>
-                )}
               </div>
               <CardDescription>View and manage past calculations for the {selectedExam.name}.</CardDescription>
             </CardHeader>
