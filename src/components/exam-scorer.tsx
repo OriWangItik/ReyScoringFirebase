@@ -303,7 +303,7 @@ export function ExamScorer() {
       const formula = selectedExam.formulas[scoreKey].formula;
 
       return (
-        <Card key={scoreKey} className="flex flex-col">
+        <Card key={scoreKey}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <TooltipProvider delayDuration={0}>
               <Tooltip>
@@ -318,12 +318,12 @@ export function ExamScorer() {
               </Tooltip>
             </TooltipProvider>
           </CardHeader>
-          <CardContent className="flex-grow flex items-end justify-between">
-             <div>
+          <CardContent>
+             <div className="flex items-baseline gap-4">
                 <span className="text-4xl font-bold text-primary">{displayRaw}</span>
-                <p className={`text-sm font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
-                   {ageIsValid ? `${displayTScore} T-score` : "T-score requires age"} 
-                </p>
+                <span className={`text-lg font-semibold ${ageIsValid ? 'text-foreground' : 'text-muted-foreground'}`}>
+                   {ageIsValid ? `${displayTScore} T` : "(age needed)"} 
+                </span>
             </div>
           </CardContent>
         </Card>
