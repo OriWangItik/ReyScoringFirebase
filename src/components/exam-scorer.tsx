@@ -354,36 +354,39 @@ export function ExamScorer() {
             <CardContent>
               {history.length > 0 ? (
                 <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-                  {history.map((item) => (
-                    <li key={item.id}>
-                      <div
-                        onClick={() => loadFromHistory(item)}
-                        className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'}`}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === 'Enter' && loadFromHistory(item)}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-sm">
-                            {item.timestamp}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={(e) => deleteFromHistory(item.id, e)}
-                            aria-label="Delete history item"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                  {history.map((item) => {
+                    const historyExam = exams.find(e => e.id === item.examId);
+                    const examName = historyExam?.name || item.examId.toUpperCase();
+                    return (
+                      <li key={item.id}>
+                        <div
+                          onClick={() => loadFromHistory(item)}
+                          className={`w-full text-left p-3 rounded-lg border transition-colors cursor-pointer ${activeHistoryId === item.id ? 'bg-accent/20 border-accent' : 'hover:bg-accent/10'}`}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === 'Enter' && loadFromHistory(item)}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-sm">
+                              {item.timestamp}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              onClick={(e) => deleteFromHistory(item.id, e)}
+                              aria-label="Delete history item"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1 truncate">
+                            {item.clientDetails?.name ? `${item.clientDetails.name} | ${examName}` : examName}
+                          </p>
                         </div>
-                         <p className="text-xs text-muted-foreground mt-1 truncate">
-                          {item.clientDetails?.name ? `${item.clientDetails.name} | ` : ''}
-                          {Object.entries(item.scores).slice(0, 2).map(([key, value]) => `${selectedExam.formulas[key]?.name || key}: ${value}`).join(' | ')}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    )
+                  })}
                 </ul>
               ) : (
                 <div className="text-center text-muted-foreground py-8">
