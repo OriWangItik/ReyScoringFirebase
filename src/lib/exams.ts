@@ -9,6 +9,11 @@ const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gend
 
     const ageGroup = Object.keys(examNorms).find(group => {
         const [min, max] = group.split('-').map(Number);
+        // For RCVLT, ages can be floats like 6.5, so we need to be inclusive of the max value.
+        // For RAVLT, the max is exclusive (e.g., 8-9 means up to 8.99).
+        if (examId === 'rcvlt') {
+            return age >= min && age <= max;
+        }
         return age >= min && age < max;
     });
 
@@ -16,10 +21,15 @@ const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gend
 
     const genderNorms = examNorms[ageGroup];
     
-    if (gender === 'female') {
+    // RCVLT might only have 'all' norms
+    if (genderNorms.all && (!genderNorms.female || !genderNorms.male)) {
+        return genderNorms.all;
+    }
+
+    if (gender === 'female' && genderNorms.female) {
         return genderNorms.female;
     }
-    if (gender === 'male') {
+    if (gender === 'male' && genderNorms.male) {
         return genderNorms.male;
     }
     // Fallback for 'other' or unspecified gender
@@ -28,8 +38,8 @@ const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gend
 
 // Helper function to calculate T-score
 const calculateTScore = (raw: number, mean: number, sd: number): number => {
-    if (sd === 0) return 0; // Avoid division by zero
-    const tScore = ((raw - mean) / sd);
+    if (sd === 0) return 50; // A T-score of 50 represents the mean
+    const tScore = 50 + 10 * ((raw - mean) / sd);
     return parseFloat(tScore.toFixed(2));
 };
 
@@ -74,10 +84,10 @@ const ravlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
 
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const { mean, sd } = getNorms('ravlt', key, age, gender);
+            const norms = getNorms('ravlt', key, age, gender);
             acc[key as keyof RavltScores] = {
                 raw: raw,
-                tScore: calculateTScore(raw, mean, sd),
+                tScore: norms ? calculateTScore(raw, norms.mean, norms.sd) : NaN,
             };
             return acc;
         }, {} as RavltScores);
@@ -122,10 +132,10 @@ const rcvlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
         
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const { mean, sd } = getNorms('rcvlt', key, age, gender);
+            const norms = getNorms('rcvlt', key, age, gender);
             acc[key as keyof RcvltScores] = {
                 raw: raw,
-                tScore: calculateTScore(raw, mean, sd),
+                tScore: norms ? calculateTScore(raw, norms.mean, norms.sd) : NaN,
             };
             return acc;
         }, {} as RcvltScores);
