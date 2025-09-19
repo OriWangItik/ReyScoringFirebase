@@ -7,7 +7,7 @@ import type { ExamNorms, GenderNorms, Norm } from './types';
 
 interface NormativeData {
   ravlt: ExamNorms;
-  cvlt: ExamNorms;
+  rcvlt: ExamNorms;
 }
 
 const createGenderNorms = (female: Norm, male: Norm, all?: Norm): GenderNorms => ({
@@ -132,7 +132,7 @@ export const normativeData: NormativeData = {
       "12-13": createGenderNorms({ mean: 5.1, sd: 2 }, { mean: 4.9, sd: 2.2 }),
     },
   },
-  cvlt: {
+  rcvlt: {
     T1: { "3-17": createGenderNorms({ mean: 6.2, sd: 2 }, { mean: 5.8, sd: 2.1 }), "18-39": createGenderNorms({ mean: 8.3, sd: 2 }, { mean: 7.7, sd: 2.1 }), "40-59": createGenderNorms({ mean: 7.2, sd: 2 }, { mean: 6.8, sd: 2.2 }), "60-150": createGenderNorms({ mean: 6.1, sd: 2.5 }, { mean: 5.9, sd: 2.6 }) },
     T2: { "3-17": createGenderNorms({ mean: 8.5, sd: 2 }, { mean: 7.5, sd: 2.1 }), "18-39": createGenderNorms({ mean: 11.2, sd: 2.5 }, { mean: 10.8, sd: 2.6 }), "40-59": createGenderNorms({ mean: 10.3, sd: 2.5 }, { mean: 9.7, sd: 2.7 }), "60-150": createGenderNorms({ mean: 9.1, sd: 3 }, { mean: 8.9, sd: 3.1 }) },
     T3: { "3-17": createGenderNorms({ mean: 9.6, sd: 2.5 }, { mean: 8.4, sd: 2.6 }), "18-39": createGenderNorms({ mean: 13.2, sd: 2 }, { mean: 12.8, sd: 2.1 }), "40-59": createGenderNorms({ mean: 12.3, sd: 2.5 }, { mean: 11.7, sd: 2.6 }), "60-150": createGenderNorms({ mean: 11.1, sd: 3 }, { mean: 10.9, sd: 3.2 }) },

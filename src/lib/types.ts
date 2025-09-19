@@ -5,8 +5,8 @@ export interface InputField {
 
 export type ScoreKey<T extends string> = T extends 'ravlt' 
   ? keyof RavltScores 
-  : T extends 'cvlt' 
-  ? keyof CvltScores
+  : T extends 'rcvlt' 
+  ? keyof RcvltScores
   : string;
 
 export interface Formula {
@@ -39,7 +39,7 @@ export interface ExamNorms {
 }
 
 export interface Exam {
-  id: 'ravlt' | 'cvlt';
+  id: 'ravlt' | 'rcvlt';
   name: string;
   description: string;
   inputFields: InputField[];
@@ -75,13 +75,13 @@ export type RavltScores = {
 };
 
 
-// CVLT Specific Types
-export interface CvltTrialInputs {
+// RCVLT Specific Types
+export interface RcvltTrialInputs {
     T1: number; T2: number; T3: number; T4: number; T5: number;
     ListB: number; SF_delay: number; LF_delay: number;
     SF_cued: number; LF_cued: number; RecogHits: number; FalsePos: number;
 }
 
-export type CvltScores = {
-  [key in keyof typeof import('./normative-data').normativeData.cvlt]: Score;
+export type RcvltScores = {
+  [key in keyof typeof import('./normative-data').normativeData.rcvlt]: Score;
 };

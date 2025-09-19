@@ -1,8 +1,8 @@
-import type { Exam, RavltScores, CvltScores, Norm } from './types';
+import type { Exam, RavltScores, RcvltScores, Norm } from './types';
 import { normativeData } from './normative-data';
 
 // Helper function to find the correct normative data for a given age and gender
-const getNorms = (examId: 'ravlt' | 'cvlt', scoreKey: string, age: number, gender: string): Norm => {
+const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gender: string): Norm => {
     const defaultNorm = { mean: 0, sd: 1 };
     const examNorms = normativeData[examId]?.[scoreKey];
     if (!examNorms) return defaultNorm;
@@ -84,10 +84,10 @@ const ravlt: Exam = {
     }
 };
 
-const cvlt: Exam = {
-    id: 'cvlt',
-    name: 'CVLT',
-    description: 'California Verbal Learning Test for detailed evaluation of verbal memory.',
+const rcvlt: Exam = {
+    id: 'rcvlt',
+    name: 'RCVLT',
+    description: 'Repeatable California Verbal Learning Test for detailed evaluation of verbal memory.',
     inputFields: [
         { key: "T1", label: "Trial 1" }, { key: "T2", label: "Trial 2" },
         { key: "T3", label: "Trial 3" }, { key: "T4", label: "Trial 4" },
@@ -104,7 +104,7 @@ const cvlt: Exam = {
         LongDelayFreeRecall: { name: "Long Delay Free", formula: "LF_delay" },
         RecognitionDiscriminability: { name: "Recog Discriminability", formula: "RecogHits - FalsePos" },
     },
-    calculateScores: (inputs, age, gender): CvltScores => {
+    calculateScores: (inputs, age, gender): RcvltScores => {
         const i = inputs as any;
         const proactiveInterference = i.T1 > 0 ? parseFloat((i.ListB / i.T1).toFixed(2)) : 0;
         
@@ -122,14 +122,14 @@ const cvlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
         
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const { mean, sd } = getNorms('cvlt', key, age, gender);
-            acc[key as keyof CvltScores] = {
+            const { mean, sd } = getNorms('rcvlt', key, age, gender);
+            acc[key as keyof RcvltScores] = {
                 raw: raw,
                 tScore: calculateTScore(raw, mean, sd),
             };
             return acc;
-        }, {} as CvltScores);
+        }, {} as RcvltScores);
     }
 };
 
-export const exams: Exam[] = [ravlt, cvlt];
+export const exams: Exam[] = [ravlt, rcvlt];
