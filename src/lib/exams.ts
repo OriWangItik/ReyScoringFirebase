@@ -1,17 +1,17 @@
-import type { Exam, RavltScores, RcvltScores, Norm } from './types';
+import type { Exam, RavltScores, RvdltScores, Norm } from './types';
 import { normativeData } from './normative-data';
 
 // Helper function to find the correct normative data for a given age and gender
-const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gender: string): Norm => {
+const getNorms = (examId: 'ravlt' | 'rvdlt', scoreKey: string, age: number, gender: string): Norm => {
     const defaultNorm = { mean: 0, sd: 1 };
     const examNorms = normativeData[examId]?.[scoreKey];
     if (!examNorms) return defaultNorm;
 
     const ageGroup = Object.keys(examNorms).find(group => {
         const [min, max] = group.split('-').map(Number);
-        // For RCVLT, ages can be floats like 6.5, so we need to be inclusive of the max value.
+        // For RVDLT, ages can be floats like 6.5, so we need to be inclusive of the max value.
         // For RAVLT, the max is exclusive (e.g., 8-9 means up to 8.99).
-        if (examId === 'rcvlt') {
+        if (examId === 'rvdlt') {
             return age >= min && age <= max;
         }
         return age >= min && age < max;
@@ -21,7 +21,7 @@ const getNorms = (examId: 'ravlt' | 'rcvlt', scoreKey: string, age: number, gend
 
     const genderNorms = examNorms[ageGroup];
     
-    // RCVLT might only have 'all' norms
+    // RVDLT might only have 'all' norms
     if (genderNorms.all && (!genderNorms.female || !genderNorms.male)) {
         return genderNorms.all;
     }
@@ -94,10 +94,10 @@ const ravlt: Exam = {
     }
 };
 
-const rcvlt: Exam = {
-    id: 'rcvlt',
-    name: 'RCVLT',
-    description: 'Repeatable California Verbal Learning Test for detailed evaluation of verbal memory.',
+const rvdlt: Exam = {
+    id: 'rvdlt',
+    name: 'RVDLT',
+    description: 'Rey Visual Design Learning Test for detailed evaluation of visual memory.',
     inputFields: [
         { key: "T1", label: "Trial 1" }, { key: "T2", label: "Trial 2" },
         { key: "T3", label: "Trial 3" }, { key: "T4", label: "Trial 4" },
@@ -114,7 +114,7 @@ const rcvlt: Exam = {
         LongDelayFreeRecall: { name: "Long Delay Free", formula: "LF_delay" },
         RecognitionDiscriminability: { name: "Recog Discriminability", formula: "RecogHits - FalsePos" },
     },
-    calculateScores: (inputs, age, gender): RcvltScores => {
+    calculateScores: (inputs, age, gender): RvdltScores => {
         const i = inputs as any;
         const proactiveInterference = i.T1 > 0 ? parseFloat((i.ListB / i.T1).toFixed(2)) : 0;
         
@@ -132,14 +132,14 @@ const rcvlt: Exam = {
         const allScores = { ...inputs, ...rawScores };
         
         return Object.entries(allScores).reduce((acc, [key, raw]) => {
-            const norms = getNorms('rcvlt', key, age, gender);
-            acc[key as keyof RcvltScores] = {
+            const norms = getNorms('rvdlt', key, age, gender);
+            acc[key as keyof RvdltScores] = {
                 raw: raw,
                 tScore: norms ? calculateTScore(raw, norms.mean, norms.sd) : NaN,
             };
             return acc;
-        }, {} as RcvltScores);
+        }, {} as RvdltScores);
     }
 };
 
-export const exams: Exam[] = [ravlt, rcvlt];
+export const exams: Exam[] = [ravlt, rvdlt];

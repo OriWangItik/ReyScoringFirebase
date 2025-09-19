@@ -7,7 +7,7 @@ import type { ExamNorms, GenderNorms, Norm } from './types';
 
 interface NormativeData {
   ravlt: ExamNorms;
-  rcvlt: ExamNorms;
+  rvdlt: ExamNorms;
 }
 
 const createGenderNorms = (female: Norm, male: Norm, all?: Norm): GenderNorms => ({
@@ -103,8 +103,8 @@ export const normativeData: NormativeData = {
     forgettingRate: { "8-13": createGenderNorms({ mean: 50, sd: 10 }, { mean: 50, sd: 10 })},
     recognitionScore: { "8-13": createGenderNorms({ mean: 50, sd: 10 }, { mean: 50, sd: 10 })},
   },
-  rcvlt: {
-    // Note: User data only provides 'All' gender norms for RCVLT
+  rvdlt: {
+    // Note: User data only provides 'All' gender norms for RVDLT
     // Mapping T1-T5 to their respective Trial numbers
     T1: { "6-6.5": createAllGenderNorms({ mean: 15.13, sd: 7.24 }) },
     T2: { "6.5-7": createAllGenderNorms({ mean: 18.99, sd: 6.67 }) },
